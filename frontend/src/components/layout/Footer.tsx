@@ -4,16 +4,16 @@ import { GraduationCap, ShieldCheck, Heart } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-white border-t border-slate-200 mt-20 text-xs text-slate-500">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <footer className="bg-white border-t border-slate-200 mt-16 text-xs text-slate-500">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           {/* Col 1: Platform Branding & Mission */}
           <div className="space-y-3 md:col-span-1">
             <div className="flex items-center space-x-2">
-              <div className="w-7 h-7 rounded-md bg-brand-600 flex items-center justify-center text-white">
+              <div className="w-7 h-7 rounded-md bg-navy-800 flex items-center justify-center text-white">
                 <GraduationCap className="w-4 h-4" />
               </div>
-              <span className="font-bold text-slate-900 text-sm tracking-tight">CampusPrep DAU</span>
+              <span className="font-bold text-navy-800 text-sm tracking-tight">CampusPrep DAU</span>
             </div>
             <p className="text-slate-600 leading-relaxed">
               Preserving and surfacing historical placement intelligence, selection timelines, and interview experiences for Dhirubhai Ambani University students.

@@ -84,12 +84,12 @@ export const CompaniesPage: React.FC = () => {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Building2 className="w-7 h-7 text-brand-600" />
+          <h1 className="text-2xl sm:text-3xl font-bold text-navy-800 tracking-tight flex items-center gap-2.5">
+            <Building2 className="w-6 h-6 text-brand-600" />
             Recruiting Companies Directory
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Historical campus drive partners at Dhirubhai Ambani University (DAU).
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+            Historical Campus Drive partners at Dhirubhai Ambani University (DAU).
           </p>
         </div>
 

@@ -57,13 +57,6 @@ export interface PublicAuthor {
   affiliationLabel: 'Institution-verified email' | 'DAU Alumni (declared)';
 }
 
-export interface University {
-  id: string;
-  name: string;
-  slug: string;
-  emailDomain: string; // 'dau.ac.in'
-}
-
 export interface Company {
   id: string;
   name: string;
@@ -84,14 +77,22 @@ export interface JobRole {
   campusDriveId: string;
   title: string;
   roleType: 'FULL_TIME' | 'INTERNSHIP' | 'PPO';
-  baseSalary?: number;
-  totalCtc?: number;
+  baseSalary?: number | null;
+  totalCtc?: number | null;
+  monthlyStipend?: number | null;
+  jobLocation?: string;
+  selectionProcess?: SelectionProcess;
   currency: string;
+}
+
+export interface SelectionProcess {
+  id: string;
+  rounds: SelectionRound[];
 }
 
 export interface SelectionRound {
   id: string;
-  campusDriveId: string;
+  selectionProcessId: string;
   roundNumber: number; // 1-based contiguous sequence
   roundName: string;
   roundType: RoundType;
@@ -103,7 +104,6 @@ export interface SelectionRound {
 
 export interface CampusDrive {
   id: string;
-  universityId: string;
   companyId: string;
   companyName: string;
   companySlug: string;
@@ -111,7 +111,6 @@ export interface CampusDrive {
   eligibilitySummary: string;
   status: PublicationStatus;
   jobRoles: JobRole[];
-  selectionRounds: SelectionRound[];
   driveDate?: string;
 }
 
@@ -127,7 +126,7 @@ export interface RoundInterviewDetail {
 
 export interface InterviewExperience {
   id: string;
-  campusDriveId: string;
+  jobRoleId: string;
   companyId: string;
   companyName: string;
   companySlug: string;

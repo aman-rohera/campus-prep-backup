@@ -65,7 +65,10 @@ export const ExperienceCard: React.FC<ExperienceCardProps> = ({
 
   return (
     <>
-      <div className="cp-card p-5 sm:p-6 transition-all duration-200 hover:border-slate-300">
+      <div
+        onClick={() => setDetailsOpen(true)}
+        className="cp-card p-5 sm:p-6 transition-all duration-200 hover:border-brand-300 cursor-pointer"
+      >
         {/* Header: Author Public Display Identity & Status Badges */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">

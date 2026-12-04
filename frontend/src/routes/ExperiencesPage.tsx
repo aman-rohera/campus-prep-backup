@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FileText, PlusCircle } from 'lucide-react';
-import { InterviewExperience } from '@/types';
+import { Company, InterviewExperience } from '@/types';
 import { apiClient } from '@/lib/api/client';
-import { DEMO_COMPANIES } from '@/fixtures';
 import { ExperienceCard } from '@/features/experiences/ExperienceCard';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { SearchInput } from '@/components/ui/SearchInput';
@@ -13,12 +12,17 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 
 export const ExperiencesPage: React.FC = () => {
   const [experiences, setExperiences] = useState<InterviewExperience[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCompanySlug, setSelectedCompanySlug] = useState('ALL');
   const [selectedOutcome, setSelectedOutcome] = useState('ALL');
   const [selectedYear, setSelectedYear] = useState('ALL');
+
+  useEffect(() => {
+    apiClient.getCompanies().then(setCompanies);
+  }, []);
 
   useEffect(() => {
     const fetchExperiences = async () => {
@@ -45,12 +49,12 @@ export const ExperiencesPage: React.FC = () => {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <FileText className="w-7 h-7 text-emerald-600" />
+          <h1 className="text-2xl sm:text-3xl font-bold text-navy-800 tracking-tight flex items-center gap-2.5">
+            <FileText className="w-6 h-6 text-brand-600" />
             Interview Experiences Directory
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            First-hand accounts from DAU students and alumni across Online Assessments and Technical Rounds.
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+            First-hand candidate accounts from DAU Campus Drives across Selection Rounds.
           </p>
         </div>
 
@@ -62,7 +66,7 @@ export const ExperiencesPage: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
+      <div className="bg-white p-4 rounded-lg border border-slate-200 space-y-3">
         <div className="flex flex-col md:flex-row gap-3">
           <div className="flex-1">
             <SearchInput
@@ -81,7 +85,7 @@ export const ExperiencesPage: React.FC = () => {
                 className="cp-select text-xs font-medium"
               >
                 <option value="ALL">All Companies</option>
-                {DEMO_COMPANIES.map((c) => (
+                {companies.map((c) => (
                   <option key={c.id} value={c.slug}>
                     {c.name}
                   </option>
