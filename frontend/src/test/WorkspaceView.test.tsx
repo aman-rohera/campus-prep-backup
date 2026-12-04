@@ -1,12 +1,25 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { WorkspaceView } from '@/features/workspace/WorkspaceView';
 import { AuthProvider } from '@/context/AuthContext';
+import { apiClient } from '@/lib/api/client';
+
+vi.spyOn(apiClient, 'getWorkspaceTasks').mockResolvedValue([]);
+vi.spyOn(apiClient, 'getBookmarks').mockResolvedValue([]);
+vi.spyOn(apiClient, 'createPreparationTask').mockImplementation(async (task) => ({
+  id: 'task-new-1',
+  userId: '1',
+  title: task.title,
+  isCompleted: false,
+  targetDate: task.targetDate,
+  companyName: task.companyName,
+  createdAt: '2026-01-10T10:00:00Z',
+}));
 
 describe('WorkspaceView Component', () => {
   it('renders personal preparation checklist and supports adding tasks', async () => {
-    localStorage.setItem('campusprep_demo_role', 'VERIFIED_CONTRIBUTOR');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({user: {id: '1', role: 'VERIFIED_CONTRIBUTOR'}, csrfToken: 'test'})));
 
     render(
       <AuthProvider>

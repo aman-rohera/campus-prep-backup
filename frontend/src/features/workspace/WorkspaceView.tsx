@@ -110,7 +110,7 @@ export const WorkspaceView: React.FC = () => {
           </div>
           <h2 className="text-xl font-bold text-slate-900">Personal Workspace is Private</h2>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Personal Preparation Tasks and Bookmarks are isolated per student account. Please sign in or switch your demo persona from the navigation bar to access the workspace.
+            Personal Preparation Tasks and Bookmarks are isolated per student account. Sign in with your DAU Google account to access the workspace.
           </p>
           <div className="pt-2">
             <Link to="/login">
@@ -147,7 +147,7 @@ export const WorkspaceView: React.FC = () => {
             </Badge>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Author Account: <strong className="font-mono text-slate-800">{currentUser?.stablePseudonym}</strong> • Isolated personal workspace
+            Author Account: <strong className="font-mono text-slate-800">{currentUser?.stablePseudonym}</strong> • Local demo workspace
           </p>
         </div>
 

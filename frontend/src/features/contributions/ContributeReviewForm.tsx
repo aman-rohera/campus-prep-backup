@@ -7,7 +7,7 @@ import { apiClient } from '@/lib/api/client';
 import { useAuth } from '@/context/AuthContext';
 
 export const ContributeReviewForm: React.FC = () => {
-  const { role, currentUser } = useAuth();
+  const { currentUser } = useAuth();
   const [selectedCompanyId, setSelectedCompanyId] = useState(DEMO_COMPANIES[0].id);
   const [ratingOverall, setRatingOverall] = useState(4);
   const [ratingWlb, setRatingWlb] = useState(4);
@@ -25,7 +25,7 @@ export const ContributeReviewForm: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState('');
 
   const isAlumniQualified =
-    role === 'ALUMNI_CONTRIBUTOR' || role === 'MODERATOR' || role === 'ADMINISTRATOR';
+    currentUser?.isAlumniQualified === true;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +82,7 @@ export const ContributeReviewForm: React.FC = () => {
         </div>
         <h3 className="text-base font-bold text-slate-900">Alumni Qualification Required</h3>
         <p className="text-xs text-slate-600 leading-relaxed">
-          In accordance with the <strong>Alumni Company Review Policy</strong>, workplace assessments require an approved <em>Alumni Qualification Declaration</em> confirming graduation and professional employment experience. Please switch your persona to <strong>Alumni Contributor</strong> in the navbar to test this form.
+          In accordance with the <strong>Alumni Company Review Policy</strong>, workplace assessments require an approved <em>Alumni Qualification Declaration</em> confirming graduation and professional employment experience.
         </p>
       </div>
     );

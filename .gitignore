@@ -25,7 +25,8 @@ dist-ssr
 
 # Environment & Credentials
 .env
-.env.local
+.env.*
+!.env.example
 *.sqlite3
 
 # Python & Django
@@ -38,3 +39,5 @@ venv/
 env/
 ENV/
 .neon
+.venv/
+/.local-backups/

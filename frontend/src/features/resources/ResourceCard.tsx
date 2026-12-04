@@ -20,7 +20,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
 
   const handleBookmarkToggle = async () => {
     if (role === 'PUBLIC_VISITOR') {
-      alert('Please switch to a Registered User or Verified Contributor role to save bookmarks.');
+      alert('Sign in with your DAU Google account to save bookmarks.');
       return;
     }
     setIsToggling(true);

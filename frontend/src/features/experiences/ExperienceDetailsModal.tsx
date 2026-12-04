@@ -74,11 +74,11 @@ export const ExperienceDetailsModal: React.FC<ExperienceDetailsModalProps> = ({
         <div>
           <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-1.5">
             <Layers className="w-4 h-4 text-brand-600" />
-            Selection Round Breakdown ({experience.roundDetails.length} Rounds)
+            Selection Round Breakdown ({(experience.roundDetails || []).length} Rounds)
           </h4>
 
           <div className="space-y-4">
-            {experience.roundDetails.map((detail) => (
+            {(experience.roundDetails || []).map((detail) => (
               <div
                 key={detail.id}
                 className="p-4 bg-white border border-slate-200 rounded-xl space-y-3 shadow-xs"
