@@ -37,7 +37,7 @@ def resources_collection(request):
                     "companyName": None,
                     "author": _public_author(r.author, reveal_identity=r.reveal_identity),
                     "status": r.status,
-                    "tags": [],
+                    "tags": [t.strip() for t in r.tags.split(",") if t.strip()],
                 }
                 for r in qs[:50]
             ]

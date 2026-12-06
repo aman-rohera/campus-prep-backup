@@ -127,6 +127,7 @@ export interface RoundInterviewDetail {
 export interface InterviewExperience {
   id: string;
   jobRoleId: string;
+  jobRoleTitle?: string;
   companyId: string;
   companyName: string;
   companySlug: string;
@@ -187,12 +188,23 @@ export interface PreparationResource {
   tags: string[];
 }
 
+export type TaskCategory =
+  | 'DSA'
+  | 'SYSTEM_DESIGN'
+  | 'CORE_CS'
+  | 'HR_BEHAVIORAL'
+  | 'MOCK_INTERVIEW';
+
 export interface PreparationTask {
   id: string;
   userId: string;
   title: string;
+  category?: TaskCategory;
   targetDate?: string;
   isCompleted: boolean;
+  isImportant?: boolean;
+  reminderEnabled?: boolean;
+  lastRemindedAt?: string | null;
   campusDriveId?: string;
   companyName?: string;
   createdAt: string;

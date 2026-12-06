@@ -38,8 +38,17 @@ def authenticate_google(credential):
             identities = Q(email__iexact=email)
             if student_id:
                 identities |= Q(student_id=student_id)
-            if User.objects.filter(identities).exclude(google_sub=subject).exists():
-                raise PermissionDenied
+            existing = User.objects.select_for_update().filter(identities).exclude(google_sub=subject).first()
+            if existing:
+                if existing.google_sub is None and existing.password and existing.has_usable_password():
+                    if not existing.is_active or existing.is_banned:
+                        raise PermissionDenied("This account is inactive or suspended.")
+                    existing.google_sub = subject
+                    existing.email = email
+                    existing.is_verified_contributor = True
+                    existing.save(update_fields=["google_sub", "email", "is_verified_contributor"])
+                    return existing
+                raise PermissionDenied("DAU sign-in denied.")
             user, created = User.objects.select_for_update().get_or_create(
                 google_sub=subject,
                 defaults=dict(email=email,

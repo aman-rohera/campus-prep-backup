@@ -10,9 +10,9 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_http_methods
 
-from apps.common.api_views import _public_author, _require_admin
-from apps.common.enums import PUBLIC_VISIBLE_STATUSES
-from apps.companies.models import Company
+from apps.common.api_views import _public_author, _require_admin, _require_auth
+from apps.common.enums import PUBLIC_VISIBLE_STATUSES, ProposalStatus
+from apps.companies.models import Company, CompanyProposal
 from apps.drives.models import CampusDrive
 from apps.experiences.models import InterviewExperience
 from apps.resources.models import PreparationResource
@@ -45,6 +45,7 @@ def list_companies(request):
                 "logoUrl": c.logo_url,
                 "headquarters": c.headquarters,
                 "totalHistoricalDrives": c.drives_count,
+                "averageInterviewDifficulty": "MEDIUM",
                 "alumniOverallRating": round(float(c.avg_rating), 2) if c.avg_rating else None,
             }
             for c in qs.order_by("name")
@@ -131,7 +132,19 @@ def company_detail(request, slug):
                 "overallExperience": e.overall_feedback,
                 "preparationAdvice": e.preparation_advice,
                 "preparationTips": e.preparation_advice,
-                "roundDetails": [],
+                "roundDetails": [
+                    {
+                        "id": str(rd.id),
+                        "roundNumber": rd.selection_round.round_number,
+                        "roundName": rd.selection_round.name,
+                        "roundType": rd.selection_round.round_type,
+                        "questionsAsked": rd.questions_asked,
+                        "topicsCovered": [t.strip() for t in rd.topics_covered.split(",") if t.strip()],
+                        "candidateApproach": rd.candidate_approach,
+                        "tips": rd.tips,
+                    }
+                    for rd in e.round_details.all()
+                ],
                 "author": _public_author(e.author, reveal_identity=e.reveal_identity),
             }
             for e in exps
@@ -139,10 +152,11 @@ def company_detail(request, slug):
         "reviews": [
             {
                 "id": str(rev.id),
-                "ratingOverall": rev.rating_overall,
-                "ratingWlb": rev.rating_wlb,
-                "ratingCulture": rev.rating_culture,
-                "ratingGrowth": rev.rating_growth,
+                "ratingOverall": float(rev.overall_rating) if rev.overall_rating is not None else 0.0,
+                "ratingWlb": rev.work_life_rating,
+                "ratingCulture": rev.culture_rating,
+                "ratingGrowth": rev.growth_rating,
+                "ratingCompensation": rev.compensation_rating,
                 "jobRoleFamily": rev.job_role_family,
                 "tenureBand": rev.tenure_band,
                 "pros": rev.pros,
@@ -163,6 +177,20 @@ def company_detail(request, slug):
             for r in resources
         ],
     })
+
+
+def _unique_company_slug(name, raw_slug="", exclude_pk=None):
+    base_slug = slugify(raw_slug or name) or "company"
+    slug = base_slug
+    counter = 2
+    while True:
+        qs = Company.objects.filter(slug=slug)
+        if exclude_pk is not None:
+            qs = qs.exclude(pk=exclude_pk)
+        if not qs.exists():
+            return slug
+        slug = f"{base_slug}-{counter}"
+        counter += 1
 
 
 def _validate_company_payload(body, *, instance=None):
@@ -200,13 +228,7 @@ def _validate_company_payload(body, *, instance=None):
             errors["logoUrl"] = "Enter a valid logo URL."
 
     raw_slug = (body.get("slug") or "").strip().lower() if isinstance(body, dict) else ""
-    slug = slugify(raw_slug or name)
-    if slug:
-        slug_qs = Company.objects.filter(slug=slug)
-        if instance:
-            slug_qs = slug_qs.exclude(pk=instance.pk)
-        if slug_qs.exists():
-            slug = f"{slug}-{Company.objects.count() + 1}"
+    slug = _unique_company_slug(name, raw_slug=raw_slug, exclude_pk=instance.pk if instance else None)
 
     return errors, {
         "name": name,
@@ -344,3 +366,91 @@ def admin_company_detail(request, company_id):
         details={"name": comp.name, "slug": comp.slug},
     )
     return JsonResponse({"company": _serialize_admin_company(comp)})
+
+
+@never_cache
+@require_http_methods(["POST"])
+@csrf_protect
+def propose_company(request):
+    """Submit a new Company Proposal from a verified @dau.ac.in contributor."""
+    user = _require_auth(request)
+    if not user:
+        return JsonResponse(
+            {"error": "Sign in with your verified @dau.ac.in account to propose a company."},
+            status=401,
+        )
+    if not user.is_verified_contributor:
+        if user.is_administrator or user.is_superuser:
+            return JsonResponse(
+                {
+                    "error": "You are currently signed in as Admin in this browser session. Sign in again with your @dau.ac.in account (or use an incognito window) to propose a company, or add companies directly in the Admin Portal."
+                },
+                status=403,
+            )
+        return JsonResponse(
+            {"error": "Institutional @dau.ac.in verification is required to propose a company."},
+            status=403,
+        )
+
+    try:
+        body = json.loads(request.body)
+    except (json.JSONDecodeError, TypeError):
+        return JsonResponse({"error": "Invalid JSON payload."}, status=400)
+
+    if not isinstance(body, dict):
+        return JsonResponse({"error": "Invalid JSON payload."}, status=400)
+
+    name = (body.get("name") or "").strip()
+    industry = (body.get("industry") or "").strip()
+    website = (body.get("website") or body.get("websiteUrl") or "").strip()
+    justification = (body.get("justification") or "").strip()
+
+    errors = {}
+    if not name:
+        errors["name"] = "Company name is required."
+    elif len(name) > 255:
+        errors["name"] = "Company name must be 255 characters or fewer."
+    elif Company.objects.filter(name__iexact=name).exists():
+        errors["name"] = "This company is already listed in the directory."
+    elif CompanyProposal.objects.filter(name__iexact=name, proposal_status=ProposalStatus.PENDING).exists():
+        errors["name"] = "A proposal for this company is already pending review."
+
+    if not industry:
+        errors["industry"] = "Industry is required."
+    elif len(industry) > 150:
+        errors["industry"] = "Industry must be 150 characters or fewer."
+
+    if website:
+        if len(website) > 300:
+            errors["website"] = "Website URL must be 300 characters or fewer."
+        else:
+            try:
+                URLValidator()(website)
+            except DjangoValidationError:
+                errors["website"] = "Enter a valid URL (e.g. https://example.com)."
+
+    if errors:
+        first_error = next(iter(errors.values()))
+        return JsonResponse({"error": first_error, "errors": errors}, status=400)
+
+    if not justification:
+        justification = f"Proposed by verified contributor for upcoming campus recruitment ({industry})."
+
+    proposal = CompanyProposal.objects.create(
+        author=user,
+        name=name,
+        industry=industry,
+        website=website,
+        justification=justification,
+        proposal_status=ProposalStatus.PENDING,
+    )
+    return JsonResponse(
+        {
+            "id": str(proposal.id),
+            "name": proposal.name,
+            "industry": proposal.industry,
+            "website": proposal.website,
+            "proposalStatus": proposal.proposal_status,
+        },
+        status=201,
+    )

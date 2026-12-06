@@ -23,8 +23,12 @@ class PreparationTask(models.Model):
     )
     title = models.CharField(max_length=255)
     category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='DSA')
+    company_name = models.CharField(max_length=150, blank=True, default='')
     due_date = models.DateField(null=True, blank=True)
     is_completed = models.BooleanField(default=False)
+    is_important = models.BooleanField(default=False)
+    reminder_enabled = models.BooleanField(default=False)
+    last_reminded_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -54,6 +58,9 @@ class Bookmark(models.Model):
     )
     content_type = models.CharField(max_length=50, choices=CONTENT_TYPE_CHOICES)
     object_id = models.PositiveBigIntegerField()
+    title = models.CharField(max_length=255, blank=True, default='')
+    subtitle = models.CharField(max_length=255, blank=True, default='')
+    link = models.CharField(max_length=300, blank=True, default='')
     note = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

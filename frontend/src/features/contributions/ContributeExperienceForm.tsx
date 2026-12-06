@@ -92,7 +92,7 @@ export const ContributeExperienceForm: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isVerified) {
-      setErrorMsg('Rule 1 Violation: You must possess a verified @dau.ac.in institutional account to submit interview intelligence.');
+      setErrorMsg('You must sign in with a verified @dau.ac.in account to submit an interview experience.');
       return;
     }
 
@@ -145,7 +145,7 @@ export const ContributeExperienceForm: React.FC = () => {
         </div>
         <h3 className="text-base font-bold text-slate-900">Institutional Verification Required</h3>
         <p className="text-xs text-slate-600 leading-relaxed">
-          In accordance with <strong>Rule 1 (Institutional Verification Barrier)</strong>, unverified users cannot submit interview experiences. Sign in with your DAU Google account to contribute.
+          Unverified visitors cannot submit interview experiences. Sign in with your verified <code className="bg-slate-100 px-1 rounded">@dau.ac.in</code> Google account to contribute.
         </p>
       </div>
     );

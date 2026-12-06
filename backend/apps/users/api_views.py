@@ -134,7 +134,7 @@ def admin_users_directory(request):
     if role_filter == "SUPER_ADMINISTRATOR":
         qs = qs.filter(is_superuser=True)
     elif role_filter == "ADMINISTRATOR":
-        qs = qs.filter(is_administrator=True, is_superuser=False)
+        qs = qs.filter(Q(is_administrator=True) | Q(is_superuser=True))
     elif role_filter == "MODERATOR":
         qs = qs.filter(is_moderator=True)
     elif role_filter == "ALUMNI_CONTRIBUTOR":

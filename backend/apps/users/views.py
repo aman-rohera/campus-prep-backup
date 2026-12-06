@@ -1,7 +1,13 @@
 import json
+from re import fullmatch
 
+from django.conf import settings
 from django.contrib.auth import login, logout
+from django.contrib.auth.hashers import make_password
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.validators import validate_email
+from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
@@ -42,15 +48,23 @@ def _serialize_private_profile(user):
     )
 
 
-def session_response(request):
+def _is_portal_user(user):
+    if not user or not user.is_authenticated:
+        return False
+    domain = getattr(settings, "INSTITUTION_DOMAIN", "dau.ac.in")
+    has_institutional_email = bool(user.email and user.email.lower().endswith(f"@{domain}"))
+    return bool(user.google_sub or has_institutional_email)
+
+
+def session_response(request, status=200):
     user = request.user
     profile = None
-    if user.is_authenticated and user.google_sub:
+    if _is_portal_user(user):
         if user.is_banned or not user.is_active:
             logout(request)
         else:
             profile = _serialize_private_profile(user)
-    return JsonResponse({"user": profile, "csrfToken": get_token(request)})
+    return JsonResponse({"user": profile, "csrfToken": get_token(request)}, status=status)
 
 
 @never_cache
@@ -71,8 +85,112 @@ def google_login(request):
         user = authenticate_google(credential)
     except (TransportError, RuntimeError):
         return JsonResponse({"error": "Sign-in unavailable"}, status=503)
-    except (ValueError, GoogleAuthError, PermissionDenied):
+    except (ValueError, GoogleAuthError):
         return JsonResponse({"error": "DAU sign-in denied"}, status=403)
+    except PermissionDenied as exc:
+        return JsonResponse({"error": str(exc) or "DAU sign-in denied"}, status=403)
+    login(request, user)
+    return session_response(request)
+
+
+@never_cache
+@require_POST
+@csrf_protect
+def email_register(request):
+    try:
+        body = json.loads(request.body)
+    except (json.JSONDecodeError, TypeError):
+        return JsonResponse({"error": "Invalid JSON payload."}, status=400)
+    if not isinstance(body, dict):
+        return JsonResponse({"error": "Invalid JSON payload."}, status=400)
+
+    domain = getattr(settings, "INSTITUTION_DOMAIN", "dau.ac.in")
+    email = (body.get("email") or "").strip().lower()
+    password = body.get("password") or ""
+    first_name = (body.get("firstName") or body.get("first_name") or "").strip()[:150]
+    last_name = (body.get("lastName") or body.get("last_name") or "").strip()[:150]
+
+    try:
+        validate_email(email)
+    except ValidationError:
+        return JsonResponse({"error": f"Enter a valid @{domain} email address."}, status=400)
+
+    if email.rpartition("@")[2] != domain:
+        return JsonResponse({"error": f"Registration requires an institutional @{domain} email address."}, status=403)
+
+    if not isinstance(password, str) or len(password) < 8:
+        return JsonResponse({"error": "Password must be at least 8 characters long."}, status=400)
+
+    local_part = email.partition("@")[0]
+    student_id = local_part if fullmatch(r"[0-9]+", local_part) else None
+
+    try:
+        with transaction.atomic():
+            identities = Q(email__iexact=email)
+            if student_id:
+                identities |= Q(student_id=student_id)
+            existing = User.objects.filter(identities).first()
+            if existing:
+                if existing.google_sub and (not existing.password or not existing.has_usable_password()):
+                    return JsonResponse(
+                        {"error": "This @dau.ac.in account is linked to Google Sign-In. Please sign in with Google below."},
+                        status=409,
+                    )
+                return JsonResponse({"error": "An account with this @dau.ac.in email already exists. Please sign in."}, status=409)
+
+            user = User.objects.create(
+                email=email,
+                password=make_password(password),
+                first_name=first_name,
+                last_name=last_name,
+                student_id=student_id,
+                is_verified_contributor=True,
+            )
+    except IntegrityError:
+        return JsonResponse({"error": "An account with this @dau.ac.in email already exists. Please sign in."}, status=409)
+
+    return session_response(request, status=201)
+
+
+@never_cache
+@require_POST
+@csrf_protect
+def email_login(request):
+    try:
+        body = json.loads(request.body)
+    except (json.JSONDecodeError, TypeError):
+        return JsonResponse({"error": "Invalid JSON payload."}, status=400)
+    if not isinstance(body, dict):
+        return JsonResponse({"error": "Invalid JSON payload."}, status=400)
+
+    email = (body.get("email") or "").strip().lower()
+    password = body.get("password") or ""
+    if not email or not isinstance(password, str) or not password:
+        return JsonResponse({"error": "Email and password are required."}, status=400)
+
+    domain = getattr(settings, "INSTITUTION_DOMAIN", "dau.ac.in")
+    if email.rpartition("@")[2] != domain:
+        return JsonResponse({"error": f"Sign in with your institutional @{domain} email address."}, status=403)
+
+    user = User.objects.filter(email__iexact=email).first()
+    if not user:
+        return JsonResponse(
+            {"error": "Account not found for this @dau.ac.in email. Please register first."},
+            status=404,
+        )
+    if not user.password or not user.has_usable_password():
+        return JsonResponse(
+            {"error": "This account uses Google Sign-In. Please sign in with Google below."},
+            status=401,
+        )
+    if not user.check_password(password):
+        return JsonResponse(
+            {"error": "Invalid email or password. Please check your sign-in details."},
+            status=401,
+        )
+    if not user.is_active or user.is_banned:
+        return JsonResponse({"error": "This account is inactive or suspended."}, status=403)
+
     login(request, user)
     return session_response(request)
 
@@ -90,7 +208,7 @@ def sign_out(request):
 @csrf_protect
 def profile_detail(request):
     user = request.user
-    if not user.is_authenticated or not user.google_sub or user.is_banned or not user.is_active:
+    if not _is_portal_user(user) or user.is_banned or not user.is_active:
         return JsonResponse({"error": "Authentication required"}, status=401)
     if request.method == "GET":
         return JsonResponse({"user": _serialize_private_profile(user)})

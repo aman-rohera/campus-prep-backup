@@ -60,6 +60,18 @@ export const apiClient = {
     }
   },
 
+  proposeCompany: async (payload: {
+    name: string;
+    industry: string;
+    website?: string;
+    justification?: string;
+  }): Promise<{ id: string; name: string; industry: string; website: string; proposalStatus: string }> => {
+    return apiFetch('/api/v1/companies/proposals/', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
   // Drives
   getDrivesByCompany: async (companySlug: string): Promise<CampusDrive[]> => {
     const data = await apiFetch<{ drives: CampusDrive[] }>(`/api/v1/companies/${encodeURIComponent(companySlug)}/`);
@@ -79,6 +91,11 @@ export const apiClient = {
   }): Promise<InterviewExperience[]> => {
     const params = new URLSearchParams();
     if (filters?.companySlug && filters.companySlug !== 'ALL') params.set('companySlug', filters.companySlug);
+    if (filters?.candidateOutcome && filters.candidateOutcome !== 'ALL') {
+      params.set('candidateOutcome', filters.candidateOutcome);
+    }
+    if (filters?.recruitmentYear) params.set('recruitmentYear', String(filters.recruitmentYear));
+    if (filters?.searchQuery?.trim()) params.set('searchQuery', filters.searchQuery.trim());
     const qs = params.toString();
     const data = await apiFetch<{ experiences: InterviewExperience[] }>(`/api/v1/experiences/${qs ? `?${qs}` : ''}`);
     return data.experiences;
@@ -140,10 +157,49 @@ export const apiClient = {
     });
   },
 
-  createPreparationTask: async (task: { title: string; targetDate?: string; companyName?: string }): Promise<PreparationTask> => {
+  updatePreparationTask: async (
+    taskId: string,
+    patch: Partial<{
+      isCompleted: boolean;
+      isImportant: boolean;
+      reminderEnabled: boolean;
+      targetDate: string | null;
+      title: string;
+      companyName: string;
+      category: PreparationTask['category'];
+    }>
+  ): Promise<PreparationTask> => {
+    return apiFetch<PreparationTask>(`/api/v1/workspace/tasks/${encodeURIComponent(taskId)}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  },
+
+  createPreparationTask: async (task: {
+    title: string;
+    targetDate?: string;
+    companyName?: string;
+    category?: PreparationTask['category'];
+    isImportant?: boolean;
+    reminderEnabled?: boolean;
+  }): Promise<PreparationTask> => {
     return apiFetch<PreparationTask>('/api/v1/workspace/tasks/', {
       method: 'POST',
       body: JSON.stringify(task),
+    });
+  },
+
+  sendWorkspaceReminder: async (taskId?: string): Promise<{
+    sent: boolean;
+    count: number;
+    recipient?: string;
+    deliveryMode?: 'smtp' | 'console';
+    remindedAt?: string;
+    message?: string;
+  }> => {
+    return apiFetch('/api/v1/workspace/reminders/send/', {
+      method: 'POST',
+      body: JSON.stringify(taskId ? { taskId } : {}),
     });
   },
 

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ShieldAlert,
   Building2,
   GraduationCap,
   Calendar,
@@ -15,6 +14,7 @@ import {
   LayoutGrid,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { UserManagementSection } from '@/features/admin/UserManagementSection';
@@ -146,7 +146,9 @@ export const AdminDashboardPage: React.FC = () => {
       {/* Sidebar */}
       <aside className="w-full md:w-64 bg-navy-800 text-white flex flex-col shrink-0">
         <div className="p-4 border-b border-white/10 flex items-center gap-2.5">
-          <ShieldAlert className="w-5 h-5 text-dau-gold" />
+          <div className="w-9 h-9 rounded-md bg-white flex items-center justify-center p-1 shrink-0">
+            <BrandLogo className="w-full h-full" />
+          </div>
           <div>
             <div className="text-sm font-bold tracking-tight">CampusPrep Admin</div>
             <div className="text-[11px] text-slate-300">Placement Cell Portal</div>
@@ -174,7 +176,7 @@ export const AdminDashboardPage: React.FC = () => {
         <div className="p-3 border-t border-white/10 flex items-center justify-between text-xs">
           <div className="truncate">
             <div className="font-semibold truncate">{admin.username}</div>
-            <div className="text-[11px] text-slate-400">{admin.role.replace(/_/g, ' ')}</div>
+            <div className="text-[11px] text-slate-400">Placement Cell Admin</div>
           </div>
           <button
             type="button"
@@ -188,7 +190,7 @@ export const AdminDashboardPage: React.FC = () => {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-6 lg:p-8 space-y-6 overflow-y-auto">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 overflow-y-auto">
         {feedback && (
           <div className="px-4 py-2.5 rounded-md bg-slate-100 border border-slate-200 text-xs text-slate-800 flex items-center justify-between">
             <span>{feedback}</span>
@@ -312,9 +314,9 @@ export const AdminDashboardPage: React.FC = () => {
                   <p className="text-xs text-slate-400">No pending items.</p>
                 ) : (
                   (modItems[group.key] || []).map((item: any) => (
-                    <div key={item.id} className="py-2 flex items-center justify-between text-xs border-t border-slate-100">
-                      <span>{item.title || item.name || item.employer} — {item.author || item.proposer || item.user}</span>
-                      <div className="flex gap-2">
+                    <div key={item.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs border-t border-slate-100">
+                      <span className="min-w-0 break-words">{item.title || item.name || item.employer} — {item.author || item.proposer || item.user}</span>
+                      <div className="flex gap-2 shrink-0">
                         <Button size="sm" variant="primary" onClick={() => postJson(`/api/v1/admin/moderation/${group.type}/${item.id}/`, { decision: 'APPROVED' })}>Approve</Button>
                         <Button size="sm" variant="secondary" onClick={() => postJson(`/api/v1/admin/moderation/${group.type}/${item.id}/`, { decision: 'REJECTED' })}>Reject</Button>
                       </div>

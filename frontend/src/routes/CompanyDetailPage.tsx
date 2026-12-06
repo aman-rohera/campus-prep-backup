@@ -2,16 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   ExternalLink,
-  Calendar,
   Star,
   Bookmark,
   BookmarkCheck,
-  Layers,
-  FileText,
-  BookOpen,
-  PlusCircle,
-  Briefcase,
-  CheckCircle2,
 } from 'lucide-react';
 import {
   Company,
@@ -25,11 +18,13 @@ import { useAuth } from '@/context/AuthContext';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Tabs } from '@/components/ui/Tabs';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SelectionRoundTimeline } from '@/features/companies/SelectionRoundTimeline';
 import { ExperienceCard } from '@/features/experiences/ExperienceCard';
 import { ResourceCard } from '@/features/resources/ResourceCard';
+import { CompanyLogo } from '@/components/ui/CompanyLogo';
 
 export const CompanyDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -43,6 +38,7 @@ export const CompanyDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   const [selectedDriveId, setSelectedDriveId] = useState<string>('');
+  const [activeTab, setActiveTab] = useState<'PROCESS' | 'EXPERIENCES' | 'REVIEWS'>('PROCESS');
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [isBookmarkLoading, setIsBookmarkLoading] = useState(false);
   const [bookmarkNotice, setBookmarkNotice] = useState<string | null>(null);
@@ -140,218 +136,239 @@ export const CompanyDetailPage: React.FC = () => {
   const visibleExperiences = driveExperiences.length > 0 ? driveExperiences : experiences;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      <Breadcrumbs
-        items={[
-          { label: 'Companies Directory', path: '/companies' },
-          { label: company.name },
-        ]}
-      />
-
-      {bookmarkNotice && (
+    <div className="pb-14 space-y-6">
+      {/* High-Contrast Corporate Header Banner */}
+      <section className="relative overflow-hidden bg-navy-950 border-b border-slate-200">
+        <img
+          src="/images/corporate-atrium.jpg"
+          alt="Corporate office atrium"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
         <div
-          role="status"
-          className="px-4 py-3 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-3"
-        >
-          <span>{bookmarkNotice}</span>
-          <button
-            type="button"
-            onClick={() => setBookmarkNotice(null)}
-            className="text-amber-800 hover:text-amber-950 font-semibold"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(95deg, rgba(6, 18, 30, 0.94) 0%, rgba(15, 41, 66, 0.88) 60%, rgba(15, 41, 66, 0.78) 100%)',
+          }}
+        />
 
-      {/* Company Profile Header */}
-      <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-          <div className="space-y-2 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl sm:text-3xl font-bold text-navy-800 tracking-tight">
-                {company.name}
-              </h1>
-              <Badge variant="neutral">{company.industry}</Badge>
-              <Badge
-                variant={
-                  company.averageInterviewDifficulty === 'HARD'
-                    ? 'danger'
-                    : company.averageInterviewDifficulty === 'MEDIUM'
-                    ? 'warning'
-                    : 'success'
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-5">
+          <div className="[&_a]:text-slate-300 [&_a:hover]:text-white [&_span]:text-white [&_svg]:text-slate-400">
+            <Breadcrumbs
+              items={[
+                { label: 'Companies Directory', path: '/companies' },
+                { label: company.name },
+              ]}
+            />
+          </div>
+
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+            <div className="flex items-start gap-4 max-w-3xl">
+              <CompanyLogo company={company} size="lg" className="mt-0.5" />
+              <div className="space-y-2 min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                    {company.name}
+                  </h1>
+                <span className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-white/10 text-slate-100 border border-white/15">
+                  {company.industry}
+                </span>
+                  {company.averageInterviewDifficulty && (
+                    <Badge
+                      variant={
+                        company.averageInterviewDifficulty === 'HARD'
+                          ? 'danger'
+                          : company.averageInterviewDifficulty === 'MEDIUM'
+                          ? 'warning'
+                          : 'success'
+                      }
+                    >
+                      {company.averageInterviewDifficulty} Difficulty
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-xs sm:text-sm text-slate-100 leading-relaxed">{company.overview}</p>
+                <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-slate-300">
+                <span>
+                  <strong className="text-white tabular-nums">{company.totalHistoricalDrives}</strong> Historical DAU Drives
+                </span>
+                {company.alumniOverallRating && (
+                  <span className="inline-flex items-center gap-1">
+                    <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                    <strong className="text-white tabular-nums">
+                      {company.alumniOverallRating.toFixed(1)}
+                    </strong>{' '}
+                    Alumni Rating
+                  </span>
+                )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Button
+                variant={isBookmarked ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={handleBookmarkToggle}
+                isLoading={isBookmarkLoading}
+                leftIcon={
+                  isBookmarked ? (
+                    <BookmarkCheck className="w-4 h-4" />
+                  ) : (
+                    <Bookmark className="w-4 h-4" />
+                  )
                 }
               >
-                {company.averageInterviewDifficulty} Difficulty
-              </Badge>
+                {isBookmarked ? 'Bookmarked' : 'Bookmark'}
+              </Button>
+              {company.websiteUrl && (
+                <a
+                  href={company.websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cp-btn-secondary text-xs px-3 py-1.5 gap-1.5"
+                >
+                  <span>Website</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
-            <p className="text-sm text-slate-600 leading-relaxed">{company.overview}</p>
           </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <Button
-              variant={isBookmarked ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={handleBookmarkToggle}
-              isLoading={isBookmarkLoading}
-              leftIcon={
-                isBookmarked ? (
-                  <BookmarkCheck className="w-4 h-4" />
-                ) : (
-                  <Bookmark className="w-4 h-4" />
-                )
-              }
-            >
-              {isBookmarked ? 'Bookmarked' : 'Bookmark'}
-            </Button>
-            {company.websiteUrl && (
-              <a
-                href={company.websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cp-btn-secondary text-xs px-3 py-1.5 gap-1.5"
-              >
-                <span>Website</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-6 pt-3 border-t border-slate-100 text-xs text-slate-600">
-          <div>
-            <span className="text-slate-400 mr-1.5">Historical DAU Drives:</span>
-            <span className="font-semibold text-slate-900 tabular-nums">
-              {company.totalHistoricalDrives}
-            </span>
-          </div>
-          {company.alumniOverallRating && (
-            <div className="flex items-center gap-1">
-              <Star className="w-3.5 h-3.5 text-dau-gold fill-dau-gold" />
-              <span className="font-semibold text-slate-900 tabular-nums">
-                {company.alumniOverallRating.toFixed(1)}
-              </span>
-              <span className="text-slate-400">Alumni Rating</span>
-            </div>
-          )}
-          <Link
-            to="/contribute"
-            className="text-brand-600 hover:text-brand-700 font-semibold inline-flex items-center gap-1 ml-auto"
-          >
-            <PlusCircle className="w-3.5 h-3.5" />
-            <span>Add Experience</span>
-          </Link>
         </div>
       </section>
 
-      {/* Unified Preparation Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Main Column: Campus Drive, Selection Rounds, Interview Experiences (8 cols) */}
-        <div className="lg:col-span-8 space-y-8">
-          {/* Campus Drive & Recruitment Cycle Selector */}
-          <section className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-brand-600" />
-                <h2 className="text-lg font-bold text-navy-800 tracking-tight">
-                  Campus Drive &amp; Selection Process
-                </h2>
-              </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {bookmarkNotice && (
+          <div
+            role="status"
+            className="px-4 py-3 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-3"
+          >
+            <span>{bookmarkNotice}</span>
+            <button
+              type="button"
+              onClick={() => setBookmarkNotice(null)}
+              className="text-amber-800 hover:text-amber-950 font-semibold"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
-              {drives.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {drives.map((drive) => {
-                    const active = selectedDrive?.id === drive.id;
-                    return (
-                      <button
-                        key={drive.id}
-                        type="button"
-                        onClick={() => setSelectedDriveId(drive.id)}
-                        className={`px-3 py-1 rounded-md text-xs font-semibold tabular-nums transition-colors ${
-                          active
-                            ? 'bg-brand-600 text-white'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        Cycle {drive.recruitmentYear}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+        {/* Focused Tabs */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <Tabs
+            activeTab={activeTab}
+            onChange={(tab) => setActiveTab(tab as typeof activeTab)}
+            tabs={[
+              { id: 'PROCESS', label: 'Selection Process & Roles' },
+              { id: 'EXPERIENCES', label: 'Interview Experiences', count: visibleExperiences.length },
+              { id: 'REVIEWS', label: 'Reviews & Prep', count: reviews.length + resources.length },
+            ]}
+          />
+          <Link to="/contribute" className="text-xs font-semibold text-brand-600 hover:text-brand-700 shrink-0">
+            + Add Experience
+          </Link>
+        </div>
+
+        {/* Tab 1: Selection Process & Job Roles */}
+        {activeTab === 'PROCESS' && (
+          <section className="space-y-6">
+            {drives.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-slate-500 mr-1">Recruitment Cycle:</span>
+                {drives.map((drive) => {
+                  const active = selectedDrive?.id === drive.id;
+                  return (
+                    <button
+                      key={drive.id}
+                      type="button"
+                      onClick={() => setSelectedDriveId(drive.id)}
+                      className={`px-3 py-1 rounded-md text-xs font-semibold tabular-nums transition-colors ${
+                        active
+                          ? 'bg-brand-600 text-white'
+                          : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      Cycle {drive.recruitmentYear}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {selectedDrive ? (
-              <div className="space-y-6">
-                {/* Drive Metadata & Job Roles */}
-                <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="brand">Recruitment Cycle {selectedDrive.recruitmentYear}</Badge>
-                      <span className="text-xs text-slate-500">
-                        {selectedDrive.jobRoles.length} Job Roles
-                      </span>
-                    </div>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Roles & Eligibility */}
+                <div className="lg:col-span-5 bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-bold text-navy-800">
+                      Job Roles &amp; Compensation
+                    </h2>
+                    <Badge variant="brand">Cycle {selectedDrive.recruitmentYear}</Badge>
                   </div>
 
-                  <div className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-md p-3">
-                    <span className="font-semibold text-slate-900">Eligibility Criteria: </span>
-                    {selectedDrive.eligibilitySummary}
-                  </div>
+                  {selectedDrive.eligibilitySummary && (
+                    <details className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-md p-3">
+                      <summary className="font-semibold text-slate-900 cursor-pointer">
+                        Eligibility Criteria
+                      </summary>
+                      <p className="mt-2 leading-relaxed">{selectedDrive.eligibilitySummary}</p>
+                    </details>
+                  )}
 
                   {selectedDrive.jobRoles.length > 0 && (
-                    <div className="space-y-2">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <Briefcase className="w-3.5 h-3.5" />
-                        <span>Job Roles &amp; Compensation Information</span>
-                      </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {selectedDrive.jobRoles.map((jr) => (
-                          <div
-                            key={jr.id}
-                            className="border border-slate-200 rounded-md p-3 bg-white flex items-center justify-between gap-2"
-                          >
-                            <div className="min-w-0">
-                              <div className="text-sm font-semibold text-slate-900 truncate">
-                                {jr.title}
-                              </div>
-                              <div className="text-[11px] text-slate-500">{jr.roleType}</div>
+                    <div className="space-y-2.5">
+                      {selectedDrive.jobRoles.map((jr) => (
+                        <div
+                          key={jr.id}
+                          className="border border-slate-200 rounded-md p-3 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-slate-900 truncate">
+                              {jr.title}
                             </div>
-                            <div className="text-right shrink-0">
-                              <div className="text-sm font-bold text-navy-800 tabular-nums">
-                                {jr.totalCtc != null && `Annual CTC: ${jr.currency} ${jr.totalCtc}`}
-                              </div>
-                              {jr.jobLocation && <div>{jr.jobLocation}</div>}
-                              {jr.monthlyStipend != null && <div>Monthly stipend: {jr.currency} {jr.monthlyStipend}</div>}
-                              {jr.baseSalary != null && (
-                                <div className="text-[11px] text-slate-500 tabular-nums">
-                                  Annual base: {jr.currency} {jr.baseSalary}
-                                </div>
-                              )}
+                            <div className="text-[11px] text-slate-500">
+                              {jr.roleType.replace(/_/g, ' ')}
+                              {jr.jobLocation ? ` • ${jr.jobLocation}` : ''}
                             </div>
                           </div>
-                        ))}
-                      </div>
+                          <div className="text-left sm:text-right shrink-0">
+                            <div className="text-sm font-bold text-navy-800 tabular-nums">
+                              {jr.totalCtc != null && `Annual CTC: ${jr.currency} ${jr.totalCtc}`}
+                              {jr.monthlyStipend != null && `Stipend: ${jr.currency} ${jr.monthlyStipend}`}
+                            </div>
+                            {jr.baseSalary != null && (
+                              <div className="text-[11px] text-slate-500 tabular-nums">
+                                Annual base: {jr.currency} {jr.baseSalary}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
 
                 {/* Ordered Selection Rounds (1..N) */}
-                <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-                  <div className="flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-brand-600" />
-                    <h3 className="text-sm font-bold text-navy-800">
-                      Role-specific selection rounds
-                    </h3>
-                  </div>
-                  {selectedDrive.jobRoles.map((role) => <section key={role.id}>
-                    <h4 className="text-sm font-semibold">{role.title}</h4>
-                    {((role as any).selectionRounds || role.selectionProcess?.rounds) ? (
-                      <SelectionRoundTimeline rounds={(role as any).selectionRounds || role.selectionProcess?.rounds || []} />
-                    ) : (
-                      <p className="text-xs text-slate-500">Selection process unavailable.</p>
-                    )}
-                  </section>)}
+                <div className="lg:col-span-7 bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+                  <h2 className="text-sm font-bold text-navy-800">
+                    Role-specific selection rounds
+                  </h2>
+                  {selectedDrive.jobRoles.map((jr) => (
+                    <section key={jr.id} className="space-y-3">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        {jr.title}
+                      </h3>
+                      {(jr as any).selectionRounds || jr.selectionProcess?.rounds ? (
+                        <SelectionRoundTimeline
+                          rounds={(jr as any).selectionRounds || jr.selectionProcess?.rounds || []}
+                        />
+                      ) : (
+                        <p className="text-xs text-slate-500">Selection process unavailable.</p>
+                      )}
+                    </section>
+                  ))}
                 </div>
               </div>
             ) : (
@@ -361,28 +378,15 @@ export const CompanyDetailPage: React.FC = () => {
               />
             )}
           </section>
+        )}
 
-          {/* Interview Experiences Section */}
+        {/* Tab 2: Interview Experiences */}
+        {activeTab === 'EXPERIENCES' && (
           <section className="space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-brand-600" />
-                <h2 className="text-lg font-bold text-navy-800 tracking-tight">
-                  Interview Experiences ({visibleExperiences.length})
-                </h2>
-              </div>
-              <Link
-                to="/experiences"
-                className="text-xs font-semibold text-brand-600 hover:text-brand-700"
-              >
-                All Experiences
-              </Link>
-            </div>
-
             {visibleExperiences.length > 0 ? (
               <div className="space-y-4">
                 {visibleExperiences.map((exp) => (
-                  <ExperienceCard key={exp.id} experience={exp} />
+                  <ExperienceCard key={exp.id} experience={exp} showCompanyLink={false} />
                 ))}
               </div>
             ) : (
@@ -399,95 +403,82 @@ export const CompanyDetailPage: React.FC = () => {
               />
             )}
           </section>
-        </div>
+        )}
 
-        {/* Sidebar: Company Reviews & Preparation Resources (4 cols) */}
-        <aside className="lg:col-span-4 space-y-8">
-          {/* Alumni Company Reviews */}
-          <section className="space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2">
-                <Star className="w-4 h-4 text-dau-gold" />
-                <h2 className="text-base font-bold text-navy-800">
-                  Company Reviews ({reviews.length})
-                </h2>
-              </div>
-            </div>
-
-            {reviews.length > 0 ? (
-              <div className="space-y-3">
-                {reviews.map((rev) => (
-                  <div
-                    key={rev.id}
-                    className="bg-white border border-slate-200 rounded-lg p-4 space-y-2.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-900">
-                        {rev.jobRoleFamily.replace(/_/g, ' ')}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-navy-800 tabular-nums">
-                        <Star className="w-3.5 h-3.5 text-dau-gold fill-dau-gold" />
-                        {rev.ratingOverall.toFixed(1)}
-                      </span>
+        {/* Tab 3: Reviews & Prep */}
+        {activeTab === 'REVIEWS' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section className="lg:col-span-6 space-y-4">
+              <h2 className="text-base font-bold text-navy-800">
+                Company Reviews ({reviews.length})
+              </h2>
+              {reviews.length > 0 ? (
+                <div className="space-y-3">
+                  {reviews.map((rev) => (
+                    <div
+                      key={rev.id}
+                      className="bg-white border border-slate-200 rounded-lg p-4 space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-900">
+                          {rev.jobRoleFamily.replace(/_/g, ' ')}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-navy-800 tabular-nums">
+                          <Star className="w-3.5 h-3.5 text-dau-gold fill-dau-gold" />
+                          {rev.ratingOverall.toFixed(1)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-700 leading-relaxed">{rev.pros}</p>
+                      {rev.cons && (
+                        <p className="text-xs text-slate-500 leading-relaxed">
+                          <span className="font-medium text-slate-700">Note: </span>
+                          {rev.cons}
+                        </p>
+                      )}
+                      <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+                        <span className="font-mono">{rev.author.stablePseudonym}</span>
+                        <span>{rev.tenureBand}</span>
+                      </div>
                     </div>
-                    <p className="text-xs text-slate-700 leading-relaxed">{rev.pros}</p>
-                    {rev.cons && (
-                      <p className="text-xs text-slate-500 leading-relaxed">
-                        <span className="font-medium text-slate-700">Note: </span>
-                        {rev.cons}
-                      </p>
-                    )}
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
-                      <span className="inline-flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        {rev.author.stablePseudonym}
-                      </span>
-                      <span>{rev.tenureBand}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="bg-white border border-slate-200 rounded-lg p-4 text-xs text-slate-500">
-                No alumni Company Reviews submitted yet.
-              </div>
-            )}
-          </section>
+                  ))}
+                </div>
+              ) : (
+                <div className="bg-white border border-slate-200 rounded-lg p-4 text-xs text-slate-500">
+                  No alumni Company Reviews submitted yet.
+                </div>
+              )}
+            </section>
 
-          {/* Preparation Resources */}
-          <section className="space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-brand-600" />
+            <section className="lg:col-span-6 space-y-4">
+              <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-navy-800">
-                  Preparation Resources
+                  Preparation Resources ({resources.length})
                 </h2>
-              </div>
-              <Link
-                to="/resources"
-                className="text-xs font-semibold text-brand-600 hover:text-brand-700"
-              >
-                View all
-              </Link>
-            </div>
-
-            {resources.length > 0 ? (
-              <div className="space-y-3">
-                {resources.map((res) => (
-                  <ResourceCard key={res.id} resource={res} />
-                ))}
-              </div>
-            ) : (
-              <div className="bg-white border border-slate-200 rounded-lg p-4 text-xs text-slate-500">
-                No company-specific resources yet. Browse all{' '}
-                <Link to="/resources" className="text-brand-600 font-semibold hover:underline">
-                  Preparation Resources
+                <Link
+                  to="/resources"
+                  className="text-xs font-semibold text-brand-600 hover:text-brand-700"
+                >
+                  View all
                 </Link>
-                .
               </div>
-            )}
-          </section>
-        </aside>
+              {resources.length > 0 ? (
+                <div className="space-y-3">
+                  {resources.map((res) => (
+                    <ResourceCard key={res.id} resource={res} />
+                  ))}
+                </div>
+              ) : (
+                <div className="bg-white border border-slate-200 rounded-lg p-4 text-xs text-slate-500">
+                  No company-specific resources yet. Browse all{' '}
+                  <Link to="/resources" className="text-brand-600 font-semibold hover:underline">
+                    Preparation Resources
+                  </Link>
+                  .
+                </div>
+              )}
+            </section>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -31,6 +31,8 @@ export const App: React.FC = () => {
               <Route index element={<AdminDashboardPage />} />
               <Route path="login" element={<AdminLoginPage />} />
             </Route>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
             <Route path="/" element={<AppLayout />}>
               <Route index element={<LandingPage />} />
               <Route path="companies" element={<CompaniesPage />} />
@@ -40,8 +42,6 @@ export const App: React.FC = () => {
               <Route path="workspace" element={<WorkspaceView />} />
               <Route path="contribute" element={<ContributePage />} />
               <Route path="moderation" element={<ModerationDashboard />} />
-              <Route path="login" element={<LoginPage />} />
-              <Route path="register" element={<RegisterPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>

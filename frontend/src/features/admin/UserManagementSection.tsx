@@ -122,11 +122,9 @@ export const UserManagementSection: React.FC<Props> = ({
         </select>
         <select className="cp-select text-xs" value={role} onChange={(e) => { setPage(1); setRole(e.target.value); }}>
           <option value="ALL">All Account Types</option>
-          <option value="STUDENT">Student</option>
-          <option value="ALUMNI_CONTRIBUTOR">Alumni Contributor</option>
-          <option value="MODERATOR">Moderator</option>
-          <option value="ADMINISTRATOR">Placement Cell Admin</option>
-          <option value="SUPER_ADMINISTRATOR">Super Administrator</option>
+          <option value="STUDENT">Registered User</option>
+          <option value="ALUMNI_CONTRIBUTOR">Alumni</option>
+          <option value="ADMINISTRATOR">Admin (Placement Cell)</option>
         </select>
         <select className="cp-select text-xs" value={verified} onChange={(e) => { setPage(1); setVerified(e.target.value); }}>
           <option value="ALL">All Verification</option>
@@ -172,7 +170,15 @@ export const UserManagementSection: React.FC<Props> = ({
                   <div className="text-slate-500 text-[11px] tabular-nums">{u.expectedGraduationYear ? `Grad ${u.expectedGraduationYear}` : '—'}</div>
                 </td>
                 <td className="p-3">
-                  <Badge variant="brand" size="sm">{u.accountType.replace(/_/g, ' ')}</Badge>
+                  <Badge variant="brand" size="sm">
+                    {u.accountType === 'ALUMNI_CONTRIBUTOR'
+                      ? 'Alumni'
+                      : u.accountType === 'ADMINISTRATOR' || u.accountType === 'SUPER_ADMINISTRATOR'
+                        ? 'Admin (Placement Cell)'
+                        : u.accountType === 'MODERATOR'
+                          ? 'Admin (Moderator)'
+                          : 'Registered User'}
+                  </Badge>
                 </td>
                 <td className="p-3 space-x-1">
                   {u.isBanned ? <Badge variant="danger" size="sm">Banned</Badge> : <Badge variant="success" size="sm">Active</Badge>}

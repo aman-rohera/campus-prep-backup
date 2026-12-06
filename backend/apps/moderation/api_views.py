@@ -8,7 +8,8 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.common.enums import PublicationStatus
-from apps.companies.models import CompanyProposal
+from apps.companies.api_views import _unique_company_slug
+from apps.companies.models import Company, CompanyProposal
 from apps.drives.models import CampusDrive
 from apps.experiences.models import InterviewExperience
 from apps.moderation.models import ContentReport, ContentRevision
@@ -69,12 +70,40 @@ def moderation_reports_collection(request):
         return JsonResponse({"error": "Authentication required"}, status=401)
     try:
         body = json.loads(request.body)
+        raw_ct = (body.get("contentType") or body.get("targetContentType") or "").strip().upper()
+        ct_map = {
+            "INTERVIEW_EXPERIENCE": "interviewexperience",
+            "INTERVIEWEXPERIENCE": "interviewexperience",
+            "COMPANY_REVIEW": "companyreview",
+            "COMPANYREVIEW": "companyreview",
+            "RESOURCE": "preparationresource",
+            "PREPARATION_RESOURCE": "preparationresource",
+            "PREPARATIONRESOURCE": "preparationresource",
+            "CAMPUS_DRIVE": "campusdrive",
+            "CAMPUSDRIVE": "campusdrive",
+        }
+        content_type = ct_map.get(raw_ct, raw_ct.lower())
+        raw_obj_id = body.get("objectId") if body.get("objectId") is not None else body.get("targetObjectId")
+
+        raw_reason = (body.get("reason") or "").strip().upper()
+        reason_map = {
+            "INACCURATE_INFORMATION": "INACCURATE",
+            "HARASSMENT": "ABUSIVE",
+            "LEGAL_OR_NDA_VIOLATION": "NDA_VIOLATION",
+            "PRIVACY_VIOLATION": "ABUSIVE",
+            "COPYRIGHT_INFRINGEMENT": "NDA_VIOLATION",
+        }
+        reason = reason_map.get(raw_reason, raw_reason or "OTHER")
+
+        raw_severity = (body.get("severity") or "MEDIUM").strip().upper()
+        severity = "MEDIUM" if raw_severity == "ORDINARY" else raw_severity
+
         report = ContentReport.objects.create(
             reporter=user,
-            content_type=body["contentType"].lower(),
-            object_id=int(body["objectId"]),
-            severity=body.get("severity", "MEDIUM"),
-            reason=body["reason"],
+            content_type=content_type,
+            object_id=int(raw_obj_id),
+            severity=severity,
+            reason=reason,
             details=(body.get("details") or "").strip(),
         )
         return JsonResponse({"id": str(report.id), "status": report.report_status}, status=201)
@@ -221,7 +250,7 @@ def admin_moderation_items(request):
     alums = AlumniQualificationDeclaration.objects.filter(declaration_status="PENDING").select_related("user")[:25]
     return JsonResponse({
         "experiences": [{"id": str(e.id), "title": f"{e.job_role.campus_drive.company.name} — {e.job_role.title}", "author": e.author.username, "outcome": e.candidate_outcome} for e in exps],
-        "reviews": [{"id": str(r.id), "title": f"{r.company.name} ({r.job_role_family})", "author": r.author.username, "rating": r.rating_overall} for r in revs],
+        "reviews": [{"id": str(r.id), "title": f"{r.company.name} ({r.job_role_family})", "author": r.author.username, "rating": float(r.overall_rating) if r.overall_rating is not None else 0.0} for r in revs],
         "resources": [{"id": str(r.id), "title": r.title, "author": r.author.username, "topic": r.resource_type} for r in res_list],
         "proposals": [{"id": str(p.id), "name": p.name, "industry": p.industry, "proposer": p.author.username} for p in props],
         "alumni": [{"id": str(a.id), "user": a.user.username, "employer": a.employer_name, "year": a.graduation_year} for a in alums],
@@ -261,6 +290,15 @@ def admin_moderate_item(request, item_type, item_id):
         if item_type == "alumni" and decision == "APPROVED":
             obj.user.is_alumni_qualified = True
             obj.user.save(update_fields=["is_alumni_qualified"])
+        if item_type == "proposal" and decision == "APPROVED":
+            if not Company.objects.filter(name__iexact=obj.name).exists():
+                Company.objects.create(
+                    name=obj.name,
+                    slug=_unique_company_slug(obj.name),
+                    industry=obj.industry,
+                    website=obj.website,
+                    is_verified=True,
+                )
         AdminAuditLog.objects.create(
             actor=admin_user,
             action=f"MODERATE_{item_type.upper()}",
