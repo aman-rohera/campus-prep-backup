@@ -179,6 +179,7 @@ EMAIL_STAGING_ALLOWLIST = [
 ]
 EMAIL_STAGING_REDIRECT_TO = os.environ.get("EMAIL_STAGING_REDIRECT_TO", "")
 SCHEDULER_AUTH_SECRET = os.environ.get("SCHEDULER_AUTH_SECRET", "")
+FRONTEND_BASE_URL = os.environ.get("FRONTEND_BASE_URL", "http://localhost:5173").rstrip("/")
 
 if BREVO_API_KEY:
     EMAIL_BACKEND = "apps.common.email_backend.BrevoHTTPSEmailBackend"

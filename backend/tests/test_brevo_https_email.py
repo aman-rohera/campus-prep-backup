@@ -161,3 +161,52 @@ def test_reminder_scheduler_and_duplicate_prevention():
         # Second run same day with dedupe_daily must not send duplicate reminder
         call_command("send_task_reminders", dedupe_daily=True)
         assert mock_open.call_count == 1
+
+
+@pytest.mark.django_db
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    FRONTEND_BASE_URL="https://campusprep.example.edu",
+)
+def test_reminder_html_personalization_and_escaping():
+    from django.core import mail
+    from apps.workspace.reminders import send_pending_task_reminder
+
+    u_full = User.objects.create_user(
+        username="CampusExplorer_1",
+        email="202401010@dau.ac.in",
+        password="pw",
+        first_name="Aman",
+        last_name="Rohera",
+    )
+    PreparationTask.objects.create(
+        user=u_full,
+        title="<script>alert(1)</script> Graphs",
+        company_name="Google",
+        is_important=True,
+        due_date=timezone.localdate(),
+    )
+    sent, _ = send_pending_task_reminder(u_full)
+    assert sent is True
+    msg = mail.outbox[-1]
+    assert "Hi Aman Rohera," in msg.body
+    assert "https://campusprep.example.edu/workspace" in msg.body
+    html_alt = msg.alternatives[0][0]
+    assert "Hi Aman Rohera," in html_alt
+    assert "<script>" not in html_alt
+    assert "&lt;script&gt;alert(1)&lt;/script&gt; Graphs" in html_alt
+    assert 'href="https://campusprep.example.edu/workspace"' in html_alt
+    assert "CampusExplorer_1" not in html_alt
+
+    u_anon = User.objects.create_user(
+        username="CampusExplorer_2",
+        email="202401011@dau.ac.in",
+        password="pw",
+        first_name="   ",
+        last_name="",
+    )
+    PreparationTask.objects.create(user=u_anon, title="DP Practice")
+    send_pending_task_reminder(u_anon)
+    assert "Hi there," in mail.outbox[-1].body
+    assert "Hi there," in mail.outbox[-1].alternatives[0][0]
+    assert "CampusExplorer_2" not in mail.outbox[-1].alternatives[0][0]
