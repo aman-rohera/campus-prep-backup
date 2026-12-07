@@ -89,6 +89,8 @@ def google_login(request):
         return JsonResponse({"error": "DAU sign-in denied"}, status=403)
     except PermissionDenied as exc:
         return JsonResponse({"error": str(exc) or "DAU sign-in denied"}, status=403)
+    if user.student_id and not user.academic_programme_id:
+        user.save()
     login(request, user)
     return session_response(request)
 
@@ -191,6 +193,8 @@ def email_login(request):
     if not user.is_active or user.is_banned:
         return JsonResponse({"error": "This account is inactive or suspended."}, status=403)
 
+    if user.student_id and not user.academic_programme_id:
+        user.save()
     login(request, user)
     return session_response(request)
 

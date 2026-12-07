@@ -50,6 +50,15 @@ class User(AbstractUser):
             local_part, _, domain = self.email.partition("@")
             if domain == "dau.ac.in" and fullmatch(r"[0-9]+", local_part):
                 self.student_id = local_part
+        if self.student_id and not self.academic_programme_id:
+            from apps.users.programme_parser import resolve_programme_from_student_id
+            from django.utils import timezone
+
+            programme = resolve_programme_from_student_id(self.student_id)
+            if programme:
+                self.academic_programme = programme
+                if self.academic_onboarding_completed_at is None:
+                    self.academic_onboarding_completed_at = timezone.now()
         super().save(*args, **kwargs)
 
     @property
