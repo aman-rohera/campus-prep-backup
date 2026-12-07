@@ -45,3 +45,28 @@ Obsolete SMTP variables (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOS
 - **401 Unauthorized**: Check `BREVO_API_KEY` and ensure Transactional Email permission is enabled.
 - **400 Sender not valid**: Verify `BREVO_SENDER_EMAIL` in Brevo Senders.
 - **Rollback**: Set `EMAIL_DELIVERY_ENABLED=0` in Render to immediately halt outbound email without redeploying.
+
+## 7. Render & Vercel Deployment Configuration
+
+### Render (Backend)
+- **Repository**: `aman-rohera/campus-prep-backup`
+- **Branch**: `feat/brevo-https-email`
+- **Root Directory**: `backend`
+- **Build Command**: `pip install -r requirements.txt`
+- **Start Command**: `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+- **Health Check Path**: `/api/v1/health/`
+- **Required Env Vars**: `SECRET_KEY`, `DATABASE_URL` (Neon), `GOOGLE_CLIENT_ID`, `DJANGO_ALLOWED_HOSTS=campus-prep-backup.onrender.com`, `CSRF_TRUSTED_ORIGINS=https://<your-vercel-domain>.vercel.app,https://campus-prep-backup.onrender.com`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `EMAIL_DELIVERY_ENABLED=1`, `SCHEDULER_AUTH_SECRET`.
+
+### Vercel (Frontend)
+- **Repository**: `aman-rohera/campus-prep-backup`
+- **Branch**: `feat/brevo-https-email`
+- **Framework Preset**: `Vite`
+- **Root Directory**: `frontend`
+- **Install Command**: `npm install`
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist`
+- **Required Env Vars**: `VITE_GOOGLE_CLIENT_ID` (no backend secrets in `VITE_*`)
+- **Backend Proxy**: Configured in `frontend/vercel.json` (`/api/(.*)` -> `https://campus-prep-backup.onrender.com/api/$1`, before SPA fallback).
+
+### Google OAuth
+- **Authorized JavaScript Origins**: `https://<your-vercel-domain>.vercel.app` (and `http://localhost:5173` for local dev).
