@@ -72,12 +72,14 @@ def send_pending_task_reminder(user, *, task_id=None):
 
     now = timezone.now()
     PreparationTask.objects.filter(pk__in=[t.pk for t in pending]).update(last_reminded_at=now)
-    smtp_enabled = bool(getattr(settings, "EMAIL_HOST", ""))
-    mode = "smtp" if smtp_enabled else "console"
+    brevo_enabled = bool(getattr(settings, "BREVO_API_KEY", "")) and bool(
+        getattr(settings, "EMAIL_DELIVERY_ENABLED", True)
+    )
+    mode = "brevo_https" if brevo_enabled else "console"
     msg = (
-        f"Reminder email sent to {user.email} ({len(pending)} pending)."
-        if smtp_enabled
-        else f"Reminder generated for {user.email} ({len(pending)} pending). Configure EMAIL_HOST in .env for live inbox delivery."
+        f"Reminder email accepted by Brevo for {user.email} ({len(pending)} pending)."
+        if brevo_enabled
+        else f"Reminder generated for {user.email} ({len(pending)} pending). Configure BREVO_API_KEY for live inbox delivery."
     )
     return True, {
         "sent": True,
